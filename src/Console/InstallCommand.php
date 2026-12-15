@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Livewire\Livewire;
@@ -61,6 +62,10 @@ class InstallCommand extends Command
 
         $log = ['Frontend' => self::FRONTENDS[$frontend], 'Project name' => $name];
 
+        // Every question is asked here, before the slow steps, so a failed or long npm or migrate step can't skip
+        // them. The admin is saved once the migrations have added the users columns.
+        $admin = $this->input->isInteractive() && confirm('Create or promote an admin user now?', true) ? $this->askAdmin() : null;
+
         // Files that belong to the app: its config and the users columns. Existing copies are kept.
         $this->callSilently('vendor:publish', ['--tag' => ['lara-admin-config', 'lara-admin-migrations']]);
 
@@ -71,7 +76,7 @@ class InstallCommand extends Command
             } else {
                 $this->components->info("Installing {$package}");
                 if (! $this->exec(['composer', 'require', $package])) {
-                    return self::FAILURE;
+                    return $this->stopped();
                 }
                 $log['Server package'] = "{$package} (installed)";
             }
@@ -80,7 +85,7 @@ class InstallCommand extends Command
         if (isset(self::NPM[$frontend])) {
             $this->components->info('Installing npm packages: '.implode(', ', self::NPM[$frontend]));
             if (! $this->exec(['npm', 'install', '--save-dev', ...self::NPM[$frontend]])) {
-                return self::FAILURE;
+                return $this->stopped();
             }
 
             // The Vue and React pages go to resources/js/admin, built by the app's Vite; only the Vite config differs.
@@ -90,7 +95,7 @@ class InstallCommand extends Command
 
             $this->components->info('Building the admin bundle');
             if (! $this->exec(['npm', 'run', 'admin:build'])) {
-                return self::FAILURE;
+                return $this->stopped();
             }
 
             $log['Pages'] = resource_path('js/admin');
@@ -107,7 +112,7 @@ class InstallCommand extends Command
 
         $this->components->info('Running migrations');
         if ($this->call('migrate') !== self::SUCCESS) {
-            return self::FAILURE;
+            return $this->stopped();
         }
 
         // Image and file fields are served from the public disk.
@@ -117,8 +122,8 @@ class InstallCommand extends Command
         }
 
         $log['Admin'] = 'skipped';
-        if ($this->input->isInteractive() && confirm('Create or promote an admin user now?', true)) {
-            [$admin, $status, $plain] = $this->makeAdmin();
+        if ($admin !== null) {
+            [$admin, $status, $plain] = $this->saveAdmin($admin);
             $log['Admin'] = "#{$admin->getKey()} {$admin->name} ({$status})";
             $log['Admin email'] = $admin->email;
             // Shown once, on request: it is only stored hashed, so it can't be shown again later.
@@ -134,6 +139,14 @@ class InstallCommand extends Command
         $this->table(['Item', 'Value'], collect($log)->map(fn ($v, $k) => [$k, $v])->values()->all());
 
         return self::SUCCESS;
+    }
+
+    /** A step failed: its output is above. Nothing asked is lost by running the installer again. */
+    private function stopped(): int
+    {
+        $this->components->error('Setup stopped. Fix the error above, then run php artisan admin:install again.');
+
+        return self::FAILURE;
     }
 
     /** Runs a command in the app root, streaming its output. */
@@ -180,42 +193,64 @@ class InstallCommand extends Command
     }
 
     /**
-     * Existing email gets promoted (name kept, password changed only if asked); a new one is created.
+     * The admin's details: an existing email is promoted (name kept, password changed only if asked), a new one
+     * is created. Before the migrations have run there is no users table to look in, so the email counts as new.
      *
-     * @return array{0: Model, 1: bool}
+     * @return array{email: string, name: ?string, password: ?string, typed: bool}
      */
-    private function makeAdmin(): array
+    private function askAdmin(): array
     {
         $model = config('auth.providers.users.model');
+        $table = (new $model)->getTable();
 
         // An existing account is only promoted after a yes; "no" asks for another email.
         do {
             $email = text('Admin email', required: true, validate: ['email' => 'email']);
-            $user = $model::firstOrNew(['email' => $email]);
-        } while ($user->exists && ! confirm("{$email} already belongs to {$user->name}. Make this user an admin?", true));
+            $existing = Schema::hasTable($table) ? $model::where('email', $email)->first() : null;
+        } while ($existing && ! confirm("{$email} already belongs to {$existing->name}. Make this user an admin?", true));
 
-        $status = $user->exists ? 'promoted' : 'created';
-
-        if (! $user->exists) {
-            $user->name = text('Name', required: true);
-        }
+        $name = $existing ? null : text('Name', required: true);
 
         // An existing user keeps their password unless the developer asks to change it.
         $plain = null;
-        if (! $user->exists || confirm("Set a new password for {$email}?", true)) {
-            $typed = password(
+        $typed = false;
+        if (! $existing || confirm("Set a new password for {$email}?", true)) {
+            $entered = password(
                 'Password (min 8)',
                 validate: fn ($v) => $v !== '' && strlen($v) < 8 ? 'Use at least 8 characters.' : null,
                 hint: 'Leave blank to use a generated default password.',
             );
-            $plain = $typed !== '' ? $typed : Str::random(16);
+            $typed = $entered !== '';
+            $plain = $typed ? $entered : Str::random(16);
+        }
+
+        return ['email' => $email, 'name' => $name, 'password' => $plain, 'typed' => $typed];
+    }
+
+    /**
+     * @param  array{email: string, name: ?string, password: ?string, typed: bool}  $details
+     * @return array{0: Model, 1: string, 2: ?string}
+     */
+    private function saveAdmin(array $details): array
+    {
+        $model = config('auth.providers.users.model');
+        $user = $model::firstOrNew(['email' => $details['email']]);
+        $status = $user->exists ? 'promoted' : 'created';
+
+        if (! $user->exists) {
+            $user->name = $details['name'] ?? Str::before($details['email'], '@');
+        }
+
+        $plain = $details['password'];
+        if ($plain !== null) {
             $user->password = Hash::make($plain);
-            $status .= ($status === 'promoted' ? ', password changed' : '').($typed === '' ? ', default password' : '');
+            $status .= ($status === 'promoted' ? ', password changed' : '').($details['typed'] ? '' : ', default password');
         }
 
         $user->is_admin = true;
         $user->save();
 
+        $email = $details['email'];
         $this->components->info($plain === null
             ? "{$email} is now an admin: email and password unchanged."
             : "{$email} is now an admin. Password: {$plain}");

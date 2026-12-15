@@ -89,12 +89,16 @@ composer require hardiksolanki/laravel-component-builder
 php artisan admin:install
 ```
 
-It asks two questions:
+It asks all its questions first:
 
 1. **Which frontend?** Blade, Livewire, Vue or React.
 2. **Project name?** This is shown in the panel and saved as `APP_NAME` in `.env`.
+3. **Create or promote an admin user now?** If yes:
+   - **Admin email.** If that email already belongs to a user, it asks whether to make them an admin, and whether to set a new password.
+   - **Name**, for a new user.
+   - **Password**, at least 8 characters. Leave it blank to get a generated one, shown once at the end.
 
-Then it:
+Then it does the work, without further questions:
 
 - copies `config/lara-admin.php` and three migrations into your app (`is_admin`, `role` and `avatar` columns on `users`);
 - for Livewire, Vue or React, installs the packages that frontend needs;
@@ -102,9 +106,11 @@ Then it:
 - sets `LARA_ADMIN_FRONTEND` in `.env`;
 - runs `php artisan migrate`;
 - runs `php artisan storage:link` if uploads go to the `public` disk and the link is missing;
-- offers to create an admin user, or to make an existing user an admin.
+- creates the admin user, or makes the existing user an admin.
 
 It finishes with a table: the panel URL, the sign-in URL, the files it wrote, and the admin account.
+
+If a step fails, for example `npm` or a migration, it stops with **"Setup stopped. Fix the error above, then run php artisan admin:install again."** The error is just above that line. Running it again is safe: files it already copied are kept.
 
 To answer the questions up front, for example in a script:
 
