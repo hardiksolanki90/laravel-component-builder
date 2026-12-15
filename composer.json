@@ -1,0 +1,27 @@
+{
+    "name": "laraadmin/laravel-component-builder",
+    "description": "An admin panel for Laravel: Users, a Resource builder that writes models, migrations and admin pages, and Blade, Livewire, Vue or React screens.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^13.0"
+    },
+    "suggest": {
+        "livewire/livewire": "For the Livewire frontend (^4.0).",
+        "inertiajs/inertia-laravel": "For the Vue or React frontend (^3.0)."
+    },
+    "autoload": {
+        "psr-4": {
+            "LaraAdmin\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "LaraAdmin\\LaraAdminServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}
