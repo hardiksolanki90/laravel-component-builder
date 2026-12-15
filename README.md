@@ -70,7 +70,7 @@ Composer links the folder into `vendor/` instead of copying it, so changes to th
 **From a Git repository**, for example on GitHub, private repositories included:
 
 ```bash
-composer config repositories.laravel-component-builder vcs https://github.com/hardiksolanki/laravel-component-builder
+composer config repositories.laravel-component-builder vcs https://github.com/hardiksolanki90/laravel-component-builder
 ```
 
 The repository needs a version tag such as `v1.0.0`. Without one, require `"hardiksolanki/laravel-component-builder:dev-main"` instead.
