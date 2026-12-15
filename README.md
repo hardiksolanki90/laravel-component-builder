@@ -7,7 +7,7 @@ An admin panel for Laravel apps, as one Composer package. It gives you:
 - **An admin page for any model**: lists with search, filters, sorting, paging, CSV export and bulk actions, plus create, edit and detail pages.
 - **Four frontends**: Blade (the default), Livewire, Vue or React. They all show the same pages from the same PHP code.
 
-Package name: `laraadmin/laravel-component-builder`. PHP namespace: `LaraAdmin\`.
+Package name: `hardiksolanki/laravel-component-builder`. PHP namespace: `LaraAdmin\`.
 
 ---
 
@@ -49,33 +49,39 @@ The installer adds the Livewire or Inertia package for you if the frontend you p
 
 ## Installation
 
-The package is not on Packagist, so first tell Composer where to find it.
+```bash
+composer require hardiksolanki/laravel-component-builder
+```
 
-### 1. Add the repository
+That one command works once the package is on Packagist. Until then, first tell Composer where to find it, using one of the options below, then run the same command.
+
+Laravel finds the package's service provider on its own, so there is nothing to register.
+
+### 1. Tell Composer where the package is (until it's on Packagist)
 
 **From a folder on the same computer**, for example when the package sits next to your app:
 
 ```bash
-composer config repositories.laravel-component-builder path ../laravel-component-builder
+composer config repositories.laravel-component-builder '{"type": "path", "url": "../laravel-component-builder", "options": {"versions": {"hardiksolanki/laravel-component-builder": "1.0.0"}}}'
 ```
 
-Composer links the folder into `vendor/` instead of copying it, so changes to the package show up in your app straight away.
+Composer links the folder into `vendor/` instead of copying it, so changes to the package show up in your app straight away. The `versions` part gives the folder a version number, so the plain `composer require` works without a `:*@dev` suffix.
 
 **From a Git repository**, for example on GitHub, private repositories included:
 
 ```bash
-composer config repositories.laravel-component-builder vcs https://github.com/your-account/laravel-component-builder
+composer config repositories.laravel-component-builder vcs https://github.com/hardiksolanki/laravel-component-builder
 ```
+
+The repository needs a version tag such as `v1.0.0`. Without one, require `"hardiksolanki/laravel-component-builder:dev-main"` instead.
+
+**From Packagist**: nothing to add. Once the package is published there with a version tag, any app can install it with the command above.
 
 ### 2. Require the package
 
 ```bash
-composer require "laraadmin/laravel-component-builder:*@dev"
+composer require hardiksolanki/laravel-component-builder
 ```
-
-Once the package has a version tag such as `v1.0.0`, require that instead, for example `"laraadmin/laravel-component-builder:^1.0"`.
-
-Laravel finds the package's service provider on its own, so there is nothing to register.
 
 ### 3. Run the installer
 
@@ -720,7 +726,7 @@ A resource can't use the address `builder`, `login`, `logout` or `assets`.
 ### Updating
 
 - **From a folder:** changes show up at once.
-- **From Git:** run `composer update laraadmin/laravel-component-builder`.
+- **From Git:** run `composer update hardiksolanki/laravel-component-builder`.
 
 Then, for Vue or React, refresh the pages if they changed and rebuild:
 
@@ -734,7 +740,7 @@ npm run admin:build
 ### Removing
 
 ```bash
-composer remove laraadmin/laravel-component-builder
+composer remove hardiksolanki/laravel-component-builder
 ```
 
 Then delete what the installer copied, if you no longer want it:

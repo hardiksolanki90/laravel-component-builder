@@ -1,5 +1,5 @@
 {
-    "name": "laraadmin/laravel-component-builder",
+    "name": "hardiksolanki/laravel-component-builder",
     "description": "An admin panel for Laravel: Users, a Resource builder that writes models, migrations and admin pages, and Blade, Livewire, Vue or React screens.",
     "type": "library",
     "license": "MIT",
