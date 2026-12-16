@@ -22,6 +22,13 @@ class MakeResourceCommand extends Command
 
     public function handle(): int
     {
+        // Same rule as the web builder: this command writes files from a live table, so it never runs in production.
+        if (! app()->environment('local', 'testing')) {
+            $this->components->error('admin:resource only runs in the local and testing environments.');
+
+            return self::FAILURE;
+        }
+
         $model = str_contains($this->argument('model'), '\\')
             ? ltrim($this->argument('model'), '\\')
             : 'App\\Models\\'.Str::studly($this->argument('model'));
