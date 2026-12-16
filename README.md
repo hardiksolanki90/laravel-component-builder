@@ -217,7 +217,7 @@ The Resource builder creates a whole new section of your app from a form: the ta
 
 It writes PHP files and runs migrations, so it is off by default in the config. `php artisan admin:install` turns it on for you when `APP_ENV=local`. It only works when all of these are true:
 
-1. `APP_ENV=local` in `.env`. It never runs in production, even if switched on there.
+1. `APP_ENV=local` (or `testing`) in `.env`. It never runs in production, even if switched on there. The `admin:build` and `admin:resource` commands follow the same rule.
 2. `LARA_ADMIN_BUILDER=true` in `.env`.
 3. You are an admin whose role allows `build-resources`, or whose role is `*`, or who has no role.
 
@@ -318,6 +318,8 @@ php artisan admin:build Post --migrate
 ```
 
 `--dry-run` only lists the files. `--migrate` also runs the migration and adds the page to the menu. `--force` also replaces files you edited by hand.
+
+Both commands only run when `APP_ENV` is `local` or `testing`. In any other environment they stop with an error and change nothing.
 
 ---
 
@@ -671,8 +673,8 @@ The panel's home skips full-screen pages, so **Back** always lands somewhere wit
 | Command | What it does |
 |---|---|
 | `php artisan admin:install` | Sets up the panel. Options: `--frontend=blade\|livewire\|vue\|react`, `--name="Project name"`, `--no-builder`. Safe to run again. |
-| `php artisan admin:resource {Model}` | Writes an admin page for an existing model from its table. `--force` overwrites. |
-| `php artisan admin:build {Model}` | Writes a builder resource's files again from `database/lara-admin/{Model}.json`. `--dry-run` lists them only, `--migrate` also runs the migration, `--force` also replaces hand-edited files. |
+| `php artisan admin:resource {Model}` | Writes an admin page for an existing model from its table. `--force` overwrites. Local and testing only. |
+| `php artisan admin:build {Model}` | Writes a builder resource's files again from `database/lara-admin/{Model}.json`. `--dry-run` lists them only, `--migrate` also runs the migration, `--force` also replaces hand-edited files. Local and testing only. |
 
 Files you can copy into your app with `php artisan vendor:publish --tag=…`:
 

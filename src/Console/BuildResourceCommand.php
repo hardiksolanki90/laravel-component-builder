@@ -19,6 +19,13 @@ class BuildResourceCommand extends Command
 
     public function handle(ResourceGenerator $generator): int
     {
+        // Same rule as the web builder: this command edits schema and config, so it never runs in production.
+        if (! app()->environment('local', 'testing')) {
+            $this->components->error('admin:build only runs in the local and testing environments.');
+
+            return self::FAILURE;
+        }
+
         $model = (string) $this->argument('model');
         $raw = $generator->load($model);
 

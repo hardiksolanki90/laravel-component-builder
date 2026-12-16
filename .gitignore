@@ -1,2 +1,8 @@
 /vendor/
 composer.lock
+.env
+reports/
+research_notes/
+research_notes/*
+.history/
+.history/*
