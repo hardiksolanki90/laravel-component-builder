@@ -12,8 +12,8 @@ return [
     'resources' => [
         UserResource::class,
     ],
-    // Pages that open full screen, without the menu and top bar: resource keys (users) or "builder".
-    'full_screen' => ['users', 'builder'],
+    // Pages that open full screen, without the menu and top bar: resource keys (users) or "builder". Empty keeps the menu everywhere.
+    'full_screen' => [],
     'per_page' => 15,
     /*
      * What each role may do, by the value of users.role (role_column). List abilities for every

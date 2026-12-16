@@ -21,7 +21,8 @@ class InstallCommand extends Command
 {
     protected $signature = 'admin:install
         {--frontend= : blade|livewire|vue|react}
-        {--name= : Project name shown in the panel (APP_NAME)}';
+        {--name= : Project name shown in the panel (APP_NAME)}
+        {--no-builder : Leave the Resource builder off}';
 
     protected $description = 'Install the lara-admin panel';
 
@@ -62,12 +63,17 @@ class InstallCommand extends Command
 
         $log = ['Frontend' => self::FRONTENDS[$frontend], 'Project name' => $name];
 
+        // The builder writes PHP files, so it is only offered in local development. Default yes there.
+        $builder = ! $this->option('no-builder') && $this->laravel->environment('local')
+            && (! $this->input->isInteractive() || confirm('Enable the Resource builder? (local development only)', true));
+
         // Every question is asked here, before the slow steps, so a failed or long npm or migrate step can't skip
         // them. The admin is saved once the migrations have added the users columns.
         $admin = $this->input->isInteractive() && confirm('Create or promote an admin user now?', true) ? $this->askAdmin() : null;
 
         // Files that belong to the app: its config and the users columns. Existing copies are kept.
         $this->callSilently('vendor:publish', ['--tag' => ['lara-admin-config', 'lara-admin-migrations']]);
+        $this->showMenuEverywhere();
 
         if (isset(self::SERVER[$frontend])) {
             [$package, $class] = self::SERVER[$frontend];
@@ -109,6 +115,10 @@ class InstallCommand extends Command
         config(['lara-admin.frontend' => $frontend]);
         $this->callSilently('config:clear');
         $log['.env'] = "LARA_ADMIN_FRONTEND={$frontend}";
+
+        $this->setEnv('LARA_ADMIN_BUILDER', $builder ? 'true' : 'false');
+        config(['lara-admin.builder' => $builder]);
+        $log['Resource builder'] = $builder ? 'on (LARA_ADMIN_BUILDER=true, local only)' : 'off';
 
         $this->components->info('Running migrations');
         if ($this->call('migrate') !== self::SUCCESS) {
@@ -162,6 +172,17 @@ class InstallCommand extends Command
         }
 
         return true;
+    }
+
+    /** Older copies of the config hid the menu on the Users page; the panel then had no sidebar at all. */
+    private function showMenuEverywhere(): void
+    {
+        $path = config_path('lara-admin.php');
+        $old = "'full_screen' => ['users', 'builder'],";
+
+        if (File::exists($path) && str_contains($config = File::get($path), $old)) {
+            File::put($path, str_replace($old, "'full_screen' => [],", $config));
+        }
     }
 
     private function addNpmScripts(): void

@@ -93,7 +93,8 @@ It asks all its questions first:
 
 1. **Which frontend?** Blade, Livewire, Vue or React.
 2. **Project name?** This is shown in the panel and saved as `APP_NAME` in `.env`.
-3. **Create or promote an admin user now?** If yes:
+3. **Enable the Resource builder?** Only asked when `APP_ENV=local`; yes sets `LARA_ADMIN_BUILDER=true` in `.env`, so **Resource builder** shows in the menu. Use `--no-builder` to leave it off.
+4. **Create or promote an admin user now?** If yes:
    - **Admin email.** If that email already belongs to a user, it asks whether to make them an admin, and whether to set a new password.
    - **Name**, for a new user.
    - **Password**, at least 8 characters. Leave it blank to get a generated one, shown once at the end.
@@ -103,7 +104,7 @@ Then it does the work, without further questions:
 - copies `config/lara-admin.php` and three migrations into your app (`is_admin`, `role` and `avatar` columns on `users`);
 - for Livewire, Vue or React, installs the packages that frontend needs;
 - for Vue or React, copies the pages to `resources/js/admin`, adds the `admin:dev` and `admin:build` npm scripts, and builds the bundle;
-- sets `LARA_ADMIN_FRONTEND` in `.env`;
+- sets `LARA_ADMIN_FRONTEND` and `LARA_ADMIN_BUILDER` in `.env`;
 - runs `php artisan migrate`;
 - runs `php artisan storage:link` if uploads go to the `public` disk and the link is missing;
 - creates the admin user, or makes the existing user an admin.
@@ -156,7 +157,7 @@ Everything lives in `config/lara-admin.php` in your app. Settings you leave out 
 | `frontend` | `env('LARA_ADMIN_FRONTEND', 'blade')` | `blade`, `livewire`, `vue` or `react`. |
 | `middleware` | `['web']` | Middleware for every panel page. Add your own here. Sign-in and the admin check always apply. |
 | `resources` | `[UserResource::class]` | The pages in the menu, in this order. The Resource builder adds new ones here for you. |
-| `full_screen` | `['users', 'builder']` | Pages that open without the menu and top bar. See [Full-screen pages](#full-screen-pages). |
+| `full_screen` | `[]` | Pages that open without the menu and top bar. See [Full-screen pages](#full-screen-pages). |
 | `per_page` | `15` | Rows per page in lists. People can also pick 10, 15, 25, 50 or 100. |
 | `roles` | admin, editor, viewer | What each role may do. See [Roles](#roles). Use `[]` to turn roles off. |
 | `role_column` | `'role'` | The `users` column that holds each user's role. |
@@ -214,7 +215,7 @@ The Resource builder creates a whole new section of your app from a form: the ta
 
 ### Turning it on
 
-It writes PHP files and runs migrations, so it is off by default. It only works when all of these are true:
+It writes PHP files and runs migrations, so it is off by default in the config. `php artisan admin:install` turns it on for you when `APP_ENV=local`. It only works when all of these are true:
 
 1. `APP_ENV=local` in `.env`. It never runs in production, even if switched on there.
 2. `LARA_ADMIN_BUILDER=true` in `.env`.
@@ -644,7 +645,7 @@ Pages listed in `full_screen` open without the menu, top bar and footer, with a 
 'full_screen' => ['users', 'builder'],
 ```
 
-List a resource by its address (`users`, `posts`) or use `builder` for the Resource builder. This covers each page's list, create, edit and detail views. Use `[]` to keep the menu everywhere.
+Off by default (`[]`), so Users and the Resource builder always show in the menu. List a resource by its address (`users`, `posts`) or use `builder` for the Resource builder. This covers each page's list, create, edit and detail views. Use `[]` to keep the menu everywhere.
 
 The panel's home skips full-screen pages, so **Back** always lands somewhere with the menu.
 
@@ -669,7 +670,7 @@ The panel's home skips full-screen pages, so **Back** always lands somewhere wit
 
 | Command | What it does |
 |---|---|
-| `php artisan admin:install` | Sets up the panel. Options: `--frontend=blade\|livewire\|vue\|react`, `--name="Project name"`. Safe to run again. |
+| `php artisan admin:install` | Sets up the panel. Options: `--frontend=blade\|livewire\|vue\|react`, `--name="Project name"`, `--no-builder`. Safe to run again. |
 | `php artisan admin:resource {Model}` | Writes an admin page for an existing model from its table. `--force` overwrites. |
 | `php artisan admin:build {Model}` | Writes a builder resource's files again from `database/lara-admin/{Model}.json`. `--dry-run` lists them only, `--migrate` also runs the migration, `--force` also replaces hand-edited files. |
 
