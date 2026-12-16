@@ -9,6 +9,52 @@ An admin panel for Laravel apps, as one Composer package. It gives you:
 
 Package name: `hardiksolanki/laravel-component-builder`. PHP namespace: `LaraAdmin\`.
 
+### Screenshots
+
+The Users page:
+
+![The Users page](docs/screenshots/users.jpg)
+
+The Resource builder:
+
+![The Resource builder](docs/screenshots/resource-builder.jpg)
+
+### Build a component, step by step
+
+This walks through making a **Product** component (name, price, description, in stock) in a fresh Laravel app, from an empty builder to a working admin page.
+
+**1. Open the builder.** Choose **New resource** under **Developer → Resource builder** (`/console/builder`).
+
+![New resource form](docs/screenshots/01-new-resource.jpg)
+
+**2. Name the component.** Type `Product`. The model name (`Product`) and table name (`products`) are filled in for you, and the list of files on the right updates to match.
+
+![Name and menu](docs/screenshots/02-name-and-menu.jpg)
+
+**3. Add the columns.** Use **Add column** for each one and pick a type: `name` (Text), `price` (Number), `description` (Long text), `in_stock` (Yes / no). On the right, tick **Factory** and **Seeder** if you want sample data.
+
+![Columns](docs/screenshots/03-columns.jpg)
+
+**4. Preview the files.** **Preview files** lists every file that will be created and the SQL the migration will run. Nothing is written yet.
+
+![Preview](docs/screenshots/04-preview.jpg)
+
+**5. Write the files.** Enter your password and choose **Write files**. The model, migration, panel resource and the optional factory and seeder are written to your app.
+
+![Files written](docs/screenshots/05-files-written.jpg)
+
+**6. Run the migration.** Enter your password again and choose **Run migration**. The table is created and **Products** appears in the menu.
+
+![Migration run](docs/screenshots/06-migration-run.jpg)
+
+**7. Use the new page.** The list has search, filters, sorting, paging, CSV export and bulk actions. This one shows records added with the seeder (`php artisan db:seed --class=ProductSeeder`).
+
+![Products list](docs/screenshots/07-products-list.jpg)
+
+**8. Create a record.** **New product** opens a form with a field for each column.
+
+![New product form](docs/screenshots/08-new-product-form.jpg)
+
 ---
 
 ## Contents
